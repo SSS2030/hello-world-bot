@@ -1,0 +1,100 @@
+// Prisma schema for historiographical dataset.
+// Captures early Islamic events, locations, people, and documentary sources.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Era {
+  SIRA
+  RASHIDUN
+  UMAYYAD
+  ABBASID
+}
+
+enum SourceType {
+  HADITH
+  HISTORICAL
+  BIOGRAPHY
+  OTHER
+}
+
+model Person {
+  id          Int                 @id @default(autoincrement())
+  name        String
+  kunya       String?
+  tribe       String?
+  birthYearAh Int?
+  deathYearAh Int?
+  notes       String?
+  createdAt   DateTime            @default(now())
+
+  events EventParticipant[]
+}
+
+model Location {
+  id        Int      @id @default(autoincrement())
+  name      String
+  region    String?
+  latitude  Float?
+  longitude Float?
+  notes     String?
+  createdAt DateTime @default(now())
+
+  events Event[]
+}
+
+model Event {
+  id          Int               @id @default(autoincrement())
+  slug        String            @unique
+  title       String
+  description String?
+  era         Era
+  yearAh      Int?
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime          @default(now())
+
+  location   Location?          @relation(fields: [locationId], references: [id])
+  locationId Int?
+
+  participants EventParticipant[]
+  sources      EventSource[]
+}
+
+model Source {
+  id            Int           @id @default(autoincrement())
+  title         String
+  author        String?
+  sourceType    SourceType    @default(HISTORICAL)
+  referenceUrl  String?
+  citationNotes String?
+  createdAt     DateTime      @default(now())
+
+  eventLinks EventSource[]
+}
+
+model EventParticipant {
+  event   Event  @relation(fields: [eventId], references: [id])
+  eventId Int
+  person  Person @relation(fields: [personId], references: [id])
+  personId Int
+  role    String?
+
+  @@id([eventId, personId])
+}
+
+model EventSource {
+  event    Event   @relation(fields: [eventId], references: [id])
+  eventId  Int
+  source   Source  @relation(fields: [sourceId], references: [id])
+  sourceId Int
+  excerpt  String?
+
+  @@id([eventId, sourceId])
+}
